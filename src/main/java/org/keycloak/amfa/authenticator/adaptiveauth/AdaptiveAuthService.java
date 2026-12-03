@@ -88,6 +88,7 @@ public class AdaptiveAuthService {
         if (ServiceAccountService.rejectsToken(httpResponse.getStatus())) {
             // The token is reused across logins; one the engine rejects must not be.
             ServiceAccountService.forgetToken(token);
+            throw new EngineRejectedTokenException("HTTP " + httpResponse.getStatus() + ": " + httpResponse.asString());
         }
         if (httpResponse.getStatus() >= 300) {
             throw new IOException("HTTP " + httpResponse.getStatus() + ": " + httpResponse.asString());

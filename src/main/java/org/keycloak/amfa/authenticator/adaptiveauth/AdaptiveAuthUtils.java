@@ -11,6 +11,7 @@ import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.RealmModel;
 import org.keycloak.sessions.AuthenticationSessionModel;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
@@ -262,7 +263,24 @@ public class AdaptiveAuthUtils {
         }
 
         try {
-            AdaptiveAuthResponse adaptiveAuthResponse = adaptiveAuthService.getAdaptiveAuthDecision(token, url + "/decision", userId, clientId, ipAddress, userAgent, locales, screenResolution, realmName, groupId, eventId,authContexthash);
+            AdaptiveAuthResponse adaptiveAuthResponse;
+            try {
+                adaptiveAuthResponse = adaptiveAuthService.getAdaptiveAuthDecision(token, url + "/decision", userId, clientId, ipAddress, userAgent, locales, screenResolution, realmName, groupId, eventId,authContexthash);
+            } catch (EngineRejectedTokenException e) {
+                // The engine refused the kept token, as after a signing key
+                // rotation, and the token is already forgotten. The fallback
+                // level could let this login past MFA, so the engine is asked
+                // once more with a new token. Logged, so a refusal on every
+                // login does not double each call unseen. A second refusal, or
+                // no new token, is handled below like any other failure.
+                log.warn("AMFA refused the kept token of client {} in realm {} ({}); asking again with a new token",
+                        ADAPTIVE_AUTH_API_CLIENT_ID, realm.getName(), e.getMessage());
+                String newToken = ServiceAccountService.getServiceAccountToken(realm, session, ADAPTIVE_AUTH_API_CLIENT_ID);
+                if (newToken == null) {
+                    throw new IOException("No new token after the engine refused the kept one", e);
+                }
+                adaptiveAuthResponse = adaptiveAuthService.getAdaptiveAuthDecision(newToken, url + "/decision", userId, clientId, ipAddress, userAgent, locales, screenResolution, realmName, groupId, eventId,authContexthash);
+            }
             log.debug("{}", adaptiveAuthResponse);
             return new AdaptiveAuthDecision(adaptiveAuthResponse.getRiskLevel(), false);
         } catch (EngineRateLimitedException e) {
