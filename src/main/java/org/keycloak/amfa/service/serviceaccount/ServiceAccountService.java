@@ -133,7 +133,9 @@ public class ServiceAccountService {
 
         JsonNode body = response.asJson();
         JsonNode tokenNode = body.get("access_token");
-        if (tokenNode == null) {
+        // A missing, null or empty token is refused, not kept and not sent: a JSON
+        // null would otherwise be read as the text "null" and go out as "Bearer null".
+        if (tokenNode == null || !tokenNode.isTextual() || tokenNode.asText().isBlank()) {
             throw new IOException("the token response has no access_token");
         }
         // 0 when Keycloak does not say: such a token is used once, not kept.

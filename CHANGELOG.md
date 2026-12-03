@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A login whose risk decision the engine refuses for its token (HTTP 401 or
+  403, as after a signing key rotation) asks the engine once more with a new
+  token, instead of taking the realm's fallback level, which could let the
+  login past MFA. The refused token is dropped as before, and the retry is
+  logged as a warning so a refusal on every login does not double each call
+  unseen. A second refusal, or no new token, is handled like any other engine
+  failure. Only the decision is asked again: the auth-context step and the
+  admin endpoints still only drop a refused token.
+- A token endpoint answer whose `access_token` is empty or `null` is refused
+  instead of kept. A JSON `null` was read as the text `null` and sent to the
+  engine as `Bearer null` until the token's lifetime ran out.
+
 - The service account token is reused until shortly before it expires,
   instead of being fetched from Keycloak for every engine call. Every login
   asked Keycloak's token endpoint for a fresh token twice, over HTTP (in the
