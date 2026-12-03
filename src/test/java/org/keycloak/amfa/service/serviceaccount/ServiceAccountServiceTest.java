@@ -279,4 +279,33 @@ class ServiceAccountServiceTest {
         assertEquals("t1", ServiceAccountService.getServiceAccountToken(realm, session, "adaptive-auth-api"));
         assertEquals(1, requests[0]);
     }
+
+    private void tokenEndpointAnswers(String body) throws Exception {
+        CloseableHttpClient client = mock(CloseableHttpClient.class);
+        Token token = new Token();
+        token.setEntity(new StringEntity(body));
+        when(client.execute(any(HttpUriRequest.class))).thenReturn(token);
+        when(provider.getHttpClient()).thenReturn(client);
+    }
+
+    @Test
+    void anEmptyAccessTokenIsRefused() throws Exception {
+        tokenEndpointAnswers("{\"access_token\":\"\",\"expires_in\":300}");
+        keycloakAt("http://empty-token.test");
+
+        IOException e = assertThrows(IOException.class,
+                () -> ServiceAccountService.requestServiceAccountToken(realm, session, "adaptive-auth-api"));
+        assertEquals("the token response has no access_token", e.getMessage());
+        assertNull(ServiceAccountService.getServiceAccountToken(realm, session, "adaptive-auth-api"));
+    }
+
+    @Test
+    void aNullAccessTokenIsRefusedInsteadOfSentAsTheTextNull() throws Exception {
+        tokenEndpointAnswers("{\"access_token\":null,\"expires_in\":300}");
+        keycloakAt("http://null-token.test");
+
+        assertThrows(IOException.class,
+                () -> ServiceAccountService.requestServiceAccountToken(realm, session, "adaptive-auth-api"));
+        assertNull(ServiceAccountService.getServiceAccountToken(realm, session, "adaptive-auth-api"));
+    }
 }

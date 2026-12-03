@@ -17,9 +17,11 @@ import java.util.regex.Pattern;
  * user-session note, which the Auth Context and Adaptive Authentication steps
  * read and forward to the engine as a risk signal.
  *
- * <p>It renders a tiny page ({@code screen-resolution.ftl}) whose JavaScript
- * (theme {@code scripts=js/index.js}) fills a hidden {@code screenRes} field
+ * <p>It renders a tiny page ({@code screen-resolution.ftl}) whose script
+ * ({@code js/screen-resolution.js}) fills a hidden {@code screenRes} field
  * with {@code screen.width x screen.height} and auto-submits it back here.
+ * The jar gives both to every login theme (theme-resources), so the step works
+ * whatever the realm's login theme is.
  */
 @Slf4j
 public class ScreenResolutionAuthenticator extends UsernamePasswordForm {
