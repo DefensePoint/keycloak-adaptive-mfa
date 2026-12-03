@@ -7,6 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The service account token is reused until shortly before it expires,
+  instead of being fetched from Keycloak for every engine call. Every login
+  asked Keycloak's token endpoint for a fresh token twice, over HTTP (in the
+  auth-context and decision steps), and every admin page call once more, so a
+  busy Keycloak got that token work on top of the logins: under load the token
+  requests timed out and the engine was called without a token. A token is now
+  kept per realm, client, token endpoint address and client secret, used until
+  30 seconds before its expiry, and replaced by one request while the others
+  keep using it; a rotated secret gets a new token, and one the engine rejects
+  (HTTP 401 or 403, as after a signing key rotation) is dropped. A cached token
+  stops being used as soon as its client, or the client's service account, is
+  disabled. Each Keycloak node keeps its own tokens.
+- A login the engine rate-limits steps up instead of taking the realm's
+  fallback level. The engine answers a user's `/decision` requests over its
+  rate limit with 429, and the plugin handled that like an outage: the login
+  got the realm's fallback risk level, so with a fallback of 1 anyone with the
+  user's password could pass MFA by logging in until the engine rate-limited
+  that user. A 429 now gives the higher of 3 and the fallback level, in
+  advisory and mandatory failure mode alike (refusing would let anyone who can
+  spend a user's budget lock them out), with the login event's
+  `decision_source` set to `rate_limited` and a warning in the log without
+  `ADAPTIVE_AUTH_ENGINE_UNREACHABLE`, since the engine is up. Other error
+  answers, timeouts and refused connections are handled as before.
+- An error answer from the engine to a decision request is logged once. The
+  engine call logged an unmarked error of its own, showing only the response
+  object, before the error starting with `ADAPTIVE_AUTH_ENGINE_UNREACHABLE`,
+  so each such failure gave two error lines and only one matched an alert on
+  the marker. The marked line now carries the HTTP status and the engine's
+  answer.
+
 ## [1.1.0] - 2026-11-19
 
 Upgrading from 1.0.1:
