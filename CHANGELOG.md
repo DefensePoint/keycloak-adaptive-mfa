@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-03
+
 ### Fixed
 
 - A login whose risk decision the engine refuses for its token (HTTP 401 or
@@ -317,5 +319,6 @@ Upgrading from 1.0.1:
 - Unit tests with JUnit 5 and Mockito
 - SECURITY.md, CODE_OF_CONDUCT.md, and CONTRIBUTING.md
 
+[1.1.1]: https://github.com/DefensePoint/keycloak-adaptive-mfa/releases/tag/v1.1.1
 [1.1.0]: https://github.com/DefensePoint/keycloak-adaptive-mfa/releases/tag/v1.1.0
 [1.0.1]: https://github.com/DefensePoint/keycloak-adaptive-mfa/releases/tag/v1.0.1
