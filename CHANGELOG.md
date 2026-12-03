@@ -20,7 +20,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A token endpoint answer whose `access_token` is empty or `null` is refused
   instead of kept. A JSON `null` was read as the text `null` and sent to the
   engine as `Bearer null` until the token's lifetime ran out.
-
+- The extension's login pages, emails and texts work on every theme. They
+  were in the `keycloak-amfa` theme only, so on any other login theme,
+  Keycloak's default included, the screen-size step and the email code page
+  failed with a server error, and on any other email theme the email with the
+  code was not sent. The pages, emails, texts and the screen-size script are
+  now defaults in the jar (`theme-resources`), which Keycloak gives every
+  theme; a theme can still replace any of them with its own copy. The
+  screen-size page submits itself with its own script file, so it also works
+  where the Content Security Policy allows scripts from the realm's origin
+  only, and a browser without JavaScript is told why the sign-in does not go
+  on instead of waiting forever. The `keycloak-amfa` theme stays, without
+  copies of its own, so realms that use it keep working.
 - The service account token is reused until shortly before it expires,
   instead of being fetched from Keycloak for every engine call. Every login
   asked Keycloak's token endpoint for a fresh token twice, over HTTP (in the
